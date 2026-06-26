@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NoterKura - Bağımsız Doğrulama Aracı (Provably Fair)</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f4f7f6; color: #333; margin: 0; padding: 20px; }
+        .container { max-width: 800px; margin: 0 auto; background: #fff; padding: 30px; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        h1 { color: #2c3e50; text-align: center; border-bottom: 2px solid #3498db; padding-bottom: 10px; }
+        .description { font-size: 14px; color: #666; margin-bottom: 20px; text-align: justify; }
+        .form-group { margin-bottom: 15px; }
+        label { display: block; font-weight: bold; margin-bottom: 5px; color: #2c3e50; }
+        input[type="text"], input[type="number"] { width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box; font-family: monospace; }
+        button { width: 100%; padding: 12px; background-color: #3498db; color: #fff; border: none; border-radius: 4px; font-size: 16px; cursor: pointer; font-weight: bold; transition: background 0.3s; }
+        button:hover { background-color: #2980b9; }
+        .result-box { margin-top: 20px; padding: 15px; background: #e8f4f8; border-left: 4px solid #3498db; border-radius: 4px; display: none; }
+        .error-box { margin-top: 20px; padding: 15px; background: #fdeaea; border-left: 4px solid #e74c3c; border-radius: 4px; display: none; color: #c0392b; }
+        .results-table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+        .results-table th, .results-table td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+        .results-table th { background-color: #f2f2f2; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>NoterKura Doğrulama Aracı</h1>
+    <div class="description">
+        <p>Bu araç, <strong>Kanıtlanabilir Adalet (Provably Fair)</strong> sistemi ile yapılan çekilişlerin sonuçlarını dışarıdan, bağımsız bir şekilde doğrulamanızı sağlar. Çekiliş sırasında oluşturulan <strong>Server Seed</strong> ve <strong>Çekiliş Güvenlik Kodu (Client Seed)</strong> değerlerini kullanarak çekilişi matematiksel olarak tekrar simüle eder.</p>
+        <p><em>Not: Bu sayfa tamamen tarayıcınızda çalışır, internete veya bir sunucuya veri göndermez. Sonuçlar %100 şeffaftır.</em></p>
+    </div>
+
+    <div class="form-group">
+        <label for="serverSeed">Server Seed (Tohum):</label>
+        <input type="text" id="serverSeed" placeholder="Çekiliş raporundaki 64 karakterlik Server Seed değerini girin" required>
+    </div>
+    <div class="form-group">
+        <label for="clientSeed">Çekiliş Güvenlik Kodu (Client Seed):</label>
+        <input type="text" id="clientSeed" placeholder="Örn: 8A4F9C2B" required>
+    </div>
+    <div class="form-group">
+        <label for="participantCount">Kura Havuzundaki Toplam Kişi Sayısı:</label>
+        <input type="number" id="participantCount" placeholder="Örn: 100" min="1" required>
+    </div>
+    <div class="form-group">
+        <label for="winnerCount">Asil Kazanan Sayısı:</label>
+        <input type="number" id="winnerCount" placeholder="Örn: 10" min="1" required>
+    </div>
+    <div class="form-group">
+        <label for="alternateCount">Yedek Kazanan Sayısı:</label>
+        <input type="number" id="alternateCount" placeholder="Örn: 5" min="0" value="0" required>
+    </div>
+
+    <button onclick="verifyDraw()">Sonuçları Doğrula (Hesapla)</button>
+
+    <div id="errorBox" class="error-box"></div>
+    <div id="resultBox" class="result-box">
+        <h3>Hesaplanan Kazanan Excel Satır Numaraları</h3>
+        <p>Aşağıdaki sayılar, çekiliş başlamadan <strong>önceki</strong> listedeki kişilerin Excel dosyasındaki fiziksel satır numaralarını gösterir (Başlık satırı kabulü ile 2'den başlar).</p>
+        <table class="results-table" id="resultsTable">
+            <thead>
+                <tr>
+                    <th>Durum</th>
+                    <th>Çekiliş Sırası (Nonce)</th>
+                    <th>Hesaplanan Excel Satır Numarası</th>
+                </tr>
+            </thead>
+            <tbody>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+    // HMAC-SHA512 Uygulaması (WebCrypto API)
+    async function hmacSha512(keyString, messageString) {
+        const encoder = new TextEncoder();
+        const keyData = encoder.encode(keyString);
+        const messageData = encoder.encode(messageString);
+
+        const cryptoKey = await crypto.subtle.importKey(
+            "raw",
+            keyData,
+            { name: "HMAC", hash: "SHA-512" },
+            false,
+            ["sign"]
+        );
+
+        const signature = await crypto.subtle.sign("HMAC", cryptoKey, messageData);
+        return new Uint8Array(signature);
+    }
+
+    // Byte dizisini Hex string'e çevirir
+    function buf2hex(buffer) {
+        return Array.prototype.map.call(buffer, x => ('00' + x.toString(16)).slice(-2)).join('');
+    }
+
+    // Hex string'den mod alma (Büyük sayılar için BigInt kullanımı)
+    function getModFromHex(hexStr, modulus) {
+        const bigIntVal = BigInt('0x' + hexStr);
+        const bigIntMod = BigInt(modulus);
+        return Number(bigIntVal % bigIntMod);
+    }
+
+    async function verifyDraw() {
+        const serverSeed = document.getElementById('serverSeed').value.trim();
+        const clientSeed = document.getElementById('clientSeed').value.trim();
+        const participantCount = parseInt(document.getElementById('participantCount').value);
+        const winnerCount = parseInt(document.getElementById('winnerCount').value);
+        const alternateCount = parseInt(document.getElementById('alternateCount').value);
+        
+        const errorBox = document.getElementById('errorBox');
+        const resultBox = document.getElementById('resultBox');
+        const tbody = document.querySelector('#resultsTable tbody');
+
+        errorBox.style.display = 'none';
+        resultBox.style.display = 'none';
+        tbody.innerHTML = '';
+
+        if (!serverSeed || !clientSeed || isNaN(participantCount) || isNaN(winnerCount) || isNaN(alternateCount)) {
+            errorBox.innerText = "Lütfen tüm alanları geçerli değerlerle doldurun.";
+            errorBox.style.display = 'block';
+            return;
+        }
+
+        if (winnerCount + alternateCount > participantCount) {
+            errorBox.innerText = "Toplam kazanan ve yedek sayısı, katılımcı sayısından fazla olamaz.";
+            errorBox.style.display = 'block';
+            return;
+        }
+
+        try {
+            // Orijinal listeyi indeksleriyle oluşturalım (Başlık dahil Excel satırı mantığı: 2-indexed)
+            let pool = Array.from({length: participantCount}, (_, i) => i + 2);
+            let nonce = 1;
+            let resultsHTML = "";
+
+            // Asil kazananlar
+            for (let i = 0; i < winnerCount; i++) {
+                const message = `${clientSeed}:${nonce}`;
+                const hmacBuffer = await hmacSha512(serverSeed, message);
+                const hexHash = buf2hex(hmacBuffer);
+                const poolSize = pool.length;
+                const index = getModFromHex(hexHash, poolSize);
+                
+                const selectedOriginalId = pool[index];
+                pool.splice(index, 1); // Havuzdan çıkar
+                
+                resultsHTML += `<tr>
+                    <td><strong>Asil Kazanan ${i+1}</strong></td>
+                    <td>${nonce}</td>
+                    <td><strong>${selectedOriginalId}</strong></td>
+                </tr>`;
+                nonce++;
+            }
+
+            // Yedek kazananlar
+            for (let i = 0; i < alternateCount; i++) {
+                const message = `${clientSeed}:${nonce}`;
+                const hmacBuffer = await hmacSha512(serverSeed, message);
+                const hexHash = buf2hex(hmacBuffer);
+                const poolSize = pool.length;
+                const index = getModFromHex(hexHash, poolSize);
+                
+                const selectedOriginalId = pool[index];
+                pool.splice(index, 1); // Havuzdan çıkar
+                
+                resultsHTML += `<tr>
+                    <td>Yedek Kazanan ${i+1}</td>
+                    <td>${nonce}</td>
+                    <td>${selectedOriginalId}</td>
+                </tr>`;
+                nonce++;
+            }
+
+            tbody.innerHTML = resultsHTML;
+            resultBox.style.display = 'block';
+
+        } catch (err) {
+            errorBox.innerText = "Hesaplama sırasında bir hata oluştu: " + err.message;
+            errorBox.style.display = 'block';
+        }
+    }
+</script>
+</body>
+</html>

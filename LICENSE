@@ -1,0 +1,36 @@
+MIT License
+
+Copyright (c) 2026 Kura Yazılım
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+---------------------------------------------------------------------------
+YASAL SORUMLULUK REDDİ (DISCLAIMER OF LIABILITY)
+---------------------------------------------------------------------------
+Bu yazılım "olduğu gibi" sunulmaktadır. Geliştirici; yazılımın kullanımından, 
+üretilen kura sonuçlarından, sistemdeki olası bir çökme veya veri kaybından, 
+çekiliş sonuçlarının doğruluğu veya adilliği konusunda yaşanabilecek itirazlardan 
+kesinlikle sorumlu tutulamaz.
+
+Yazılım, "Provably Fair" algoritmasını barındırsa da, bunun doğru işletimi ve 
+şeffaf sunumu tamamen son kullanıcıya (kura sahibi kuruma/kişiye) aittir. 
+Geliştirici veya yazılımcı; maddi, manevi, doğrudan veya dolaylı hiçbir zarardan 
+veya hukuki süreçten sorumlu tutulamaz. Bu yazılımı kullanan ve/veya kopyasını 
+alan her kurum ve şahıs, tüm yasal sorumluluğun kendisine ait olduğunu peşinen 
+kabul etmiş sayılır.

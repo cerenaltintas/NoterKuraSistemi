@@ -1,0 +1,44 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# PyInstaller / Build artifacts
+build/
+dist/
+dist_obf/
+*.spec
+installer_output/
+*.exe
+
+# PyArmor
+.pyarmor/
+pyarmor_runtime_000000/
+
+# Testing and coverage
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Local data & logs
+data/
+scratch/
+*.db
+*.sqlite3
+*.log
+
+# Mock and test files
+test_*.xlsx
+*.pdf
+
+# IDEs and environments
+.vscode/
+.idea/
+.env
+venv/
+.venv/
+env/
+
+# OS generated files
+.DS_Store
+Thumbs.db
